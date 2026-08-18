@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AegisGuard — Adaptive Threat Command Center</title>
+<style>
+:root{
+  --bg:#060a14;
+  --bg-grid: rgba(34,211,238,0.035);
+  --panel:#0c1424;
+  --panel-2:#0f1a30;
+  --panel-3:#111f3a;
+  --border:#1c2a45;
+  --border-soft:#152238;
+  --text:#dce6f7;
+  --text-dim:#7d8bab;
+  --text-faint:#4d5a78;
+  --cyan:#2dd4e8;
+  --cyan-dim:#0d5d6b;
+  --blue:#4f7cff;
+  --green:#2fd47a;
+  --green-dim:#0e3d27;
+  --yellow:#f2b418;
+  --yellow-dim:#4a3708;
+  --red:#ff4d5e;
+  --red-dim:#4a1015;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --radius: 10px;
+}
+
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  background:
+    radial-gradient(ellipse 1200px 800px at 15% -10%, rgba(79,124,255,0.08), transparent 60%),
+    radial-gradient(ellipse 1000px 700px at 100% 0%, rgba(45,212,232,0.06), transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+
+/* ---------- Layout shell ---------- */
+.app{ display:flex; height:100vh; width:100vw; }
+
+/* ---------- Sidebar ---------- */
+.sidebar{
+  width:230px;
+  flex-shrink:0;
+  background:linear-gradient(180deg, var(--panel), #081020);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  padding:0 0 16px 0;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:20px 18px 16px 18px;
+  border-bottom:1px solid var(--border-soft);
+}
+.brand-mark{
+  width:34px;height:34px;flex-shrink:0;
+  border-radius:8px;
+  background:linear-gradient(135deg, var(--cyan), var(--blue));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 18px rgba(45,212,232,0.35);
+}
+.brand-mark svg{width:19px;height:19px;}
+.brand-text{ line-height:1.15; }
+.brand-text .name{ font-weight:700; font-size:15.5px; letter-spacing:0.2px; }
+.brand-text .tag{ font-size:10px; color:var(--text-dim); letter-spacing:1.2px; text-transform:uppercase; }
+
+.nav-group-label{
+  font-size:10px; letter-spacing:1.4px; color:var(--text-faint); text-transform:uppercase;
+  padding:16px 18px 6px 18px;
+}
+.nav{ list-style:none; margin:0; padding:0; }
+.nav-item{
+  display:flex; align-items:center; gap:11px;
+  padding:9px 18px;
+  color:var(--text-dim);
+  cursor:pointer;
+  font-size:13px;
+  border-left:2px solid transparent;
+  transition:background .15s, color .15s, border-color .15s;
+  user-select:none;
+}
+.nav-item:hover{ background:rgba(79,124,255,0.06); color:var(--text); }
+.nav-item.active{
+  color:var(--cyan);
+  background:linear-gradient(90deg, rgba(45,212,232,0.10), transparent);
+  border-left:2px solid var(--cyan);
+}
+.nav-item svg{ width:15px; height:15px; opacity:0.9; flex-shrink:0; }
+.nav-item .nid{ font-family:var(--mono); font-size:9.5px; color:var(--text-faint); margin-left:auto; }
+.nav-item.active .nid{ color:var(--cyan-dim); }
+
+.sidebar-foot{
+  margin-top:auto;
+  padding:14px 18px 0 18px;
+  border-top:1px solid var(--border-soft);
+}
+.protect-pill{
+  display:flex; align-items:center; gap:8px;
+  font-size:11px; font-family:var(--mono); letter-spacing:0.5px;
+  color:var(--green);
+  padding:9px 10px;
+  border:1px solid var(--green-dim);
+  border-radius:8px;
+  background:rgba(47,212,122,0.06);
+}
+.protect-pill.off{ color:var(--red); border-color:var(--red-dim); background:rgba(255,77,94,0.06); }
+.protect-pill .dot{ width:7px;height:7px;border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; animation:pulse-dot 1.8s infinite; }
+@keyframes pulse-dot{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+
+/* ---------- Main ---------- */
+.main{ flex:1; display:flex; flex-direction:column; min-width:0; }
+
+.topbar{
+  height:56px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 22px;
+  border-bottom:1px solid var(--border-soft);
+  background:rgba(9,14,26,0.7);
+}
+.topbar-title{ font-size:15px; font-weight:600; letter-spacing:0.2px; }
+.topbar-title .sub{ font-size:11px; color:var(--text-dim); font-weight:400; margin-left:10px; font-family:var(--mono); }
+.topbar-right{ display:flex; align-items:center; gap:16px; }
+.clock{ font-family:var(--mono); font-size:12px; color:var(--text-dim); }
+.bell-wrap{ position:relative; cursor:default; color:var(--text-dim); }
+.bell-wrap svg{ width:17px;height:17px; }
+.bell-dot{ position:absolute; top:-3px; right:-3px; width:8px;height:8px; border-radius:50%; background:var(--red); border:2px solid #0c1424; display:none; }
+.bell-dot.show{ display:block; }
+.avatar{ width:28px;height:28px;border-radius:50%; background:linear-gradient(135deg,var(--blue),var(--cyan)); display:flex;align-items:center;justify-content:center; font-size:11px; font-weight:700; }
+
+.content{ flex:1; overflow-y:auto; padding:22px 26px 40px 26px; }
+.page{ display:none; animation:fadein .25s ease; }
+.page.active{ display:block; }
+@keyframes fadein{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+.page-head{ margin-bottom:18px; }
+.page-head h1{ margin:0 0 4px 0; font-size:19px; font-weight:700; letter-spacing:0.2px; }
+.page-head p{ margin:0; font-size:12.5px; color:var(--text-dim); }
+
+/* ---------- Grid + cards ---------- */
+.grid{ display:grid; gap:14px; }
+.grid-4{ grid-template-columns:repeat(4,1fr); }
+.grid-3{ grid-template-columns:repeat(3,1fr); }
+.grid-2{ grid-template-columns:repeat(2,1fr); }
+@media (max-width:1100px){ .grid-4{grid-template-columns:repeat(2,1fr);} .grid-3{grid-template-columns:repeat(1,1fr);} }
+
+.card{
+  background:linear-gradient(180deg, var(--panel-2), var(--panel));
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px 17px;
+}
+.card-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.card-head h3{ margin:0; font-size:12.5px; font-weight:600; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.8px; }
+.card-head .badge{ font-family:var(--mono); font-size:10px; padding:2px 7px; border-radius:20px; }
+
+.stat-card{ position:relative; overflow:hidden; }
+.stat-card .icon{
+  position:absolute; top:14px; right:14px; width:30px; height:30px; border-radius:8px;
+  display:flex; align-items:center; justify-content:center; opacity:0.9;
+}
+.stat-card .icon svg{ width:15px;height:15px; }
+.stat-card .label{ font-size:11.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.7px; margin-bottom:8px; }
+.stat-card .value{ font-family:var(--mono); font-size:26px; font-weight:700; letter-spacing:-0.5px; }
+.stat-card .delta{ font-size:11px; margin-top:6px; font-family:var(--mono); }
+.stat-card .delta.up{ color:var(--green); }
+.stat-card .delta.warn{ color:var(--yellow); }
+.stat-card .delta.risk{ color:var(--red); }
+
+.tag-cyan .icon{ background:rgba(45,212,232,0.12); color:var(--cyan); }
+.tag-red .icon{ background:rgba(255,77,94,0.12); color:var(--red); }
+.tag-yellow .icon{ background:rgba(242,180,24,0.12); color:var(--yellow); }
+.tag-green .icon{ background:rgba(47,212,122,0.12); color:var(--green); }
+
+/* ---------- Tables ---------- */
+table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+th{ text-align:left; color:var(--text-faint); font-weight:600; font-size:10.5px; text-transform:uppercase; letter-spacing:0.6px; padding:8px 10px; border-bottom:1px solid var(--border-soft); }
+td{ padding:9px 10px; border-bottom:1px solid var(--border-soft); font-family:var(--mono); color:var(--text); }
+tbody tr{ transition:background .15s; }
+tbody tr:hover{ background:rgba(79,124,255,0.05); }
+tbody tr.row-new{ animation:rowflash .9s ease; }
+@keyframes rowflash{ from{ background:rgba(45,212,232,0.18);} to{ background:transparent; } }
+.table-wrap{ max-height:360px; overflow-y:auto; }
+
+.pill{ display:inline-flex; align-items:center; gap:5px; font-family:var(--mono); font-size:10.5px; padding:3px 8px; border-radius:20px; font-weight:600; letter-spacing:0.3px; }
+.pill-allow{ color:var(--green); background:rgba(47,212,122,0.12); border:1px solid var(--green-dim); }
+.pill-verify{ color:var(--yellow); background:rgba(242,180,24,0.12); border:1px solid var(--yellow-dim); }
+.pill-block{ color:var(--red); background:rgba(255,77,94,0.12); border:1px solid var(--red-dim); }
+.pill-dot{ width:5px;height:5px;border-radius:50%; background:currentColor; }
+
+/* ---------- Buttons / inputs ---------- */
+.btn{
+  font-family:var(--sans); font-size:12.5px; font-weight:600; letter-spacing:0.2px;
+  padding:9px 16px; border-radius:8px; border:1px solid var(--border); cursor:pointer;
+  background:var(--panel-3); color:var(--text);
+  transition:transform .1s, border-color .15s, background .15s;
+}
+.btn:hover{ border-color:var(--cyan-dim); background:#132445; }
+.btn:active{ transform:scale(0.97); }
+.btn-primary{ background:linear-gradient(135deg, var(--blue), var(--cyan)); border:none; color:#03131a; }
+.btn-primary:hover{ filter:brightness(1.08); }
+.btn-ghost{ background:transparent; }
+.btn-sm{ padding:6px 11px; font-size:11.5px; }
+.btn-row{ display:flex; gap:10px; flex-wrap:wrap; }
+
+input[type=text], input[type=tel], input[type=date], input[type=time], select{
+  width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text);
+  padding:9px 11px; border-radius:8px; font-family:var(--sans); font-size:12.5px;
+}
+input[type=text]:focus, input[type=tel]:focus, select:focus{ outline:none; border-color:var(--cyan-dim); }
+label{ font-size:11.5px; color:var(--text-dim); display:block; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px; }
+.field{ margin-bottom:14px; }
+
+input[type=range]{ width:100%; accent-color:var(--cyan); }
+.slider-value{ font-family:var(--mono); color:var(--cyan); font-weight:700; }
+
+.toggle{ position:relative; display:inline-block; width:40px; height:22px; flex-shrink:0; }
+.toggle input{ opacity:0; width:0; height:0; }
+.toggle .track{ position:absolute; inset:0; background:var(--panel-3); border:1px solid var(--border); border-radius:20px; transition:.2s; cursor:pointer; }
+.toggle .knob{ position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--text-dim); transition:.2s; }
+.toggle input:checked + .track{ background:rgba(47,212,122,0.18); border-color:var(--green-dim); }
+.toggle input:checked + .track .knob{ transform:translateX(18px); background:var(--green); box-shadow:0 0 8px var(--green); }
+.toggle-row{ display:flex; align-items:center; justify-content:space-between; padding:13px 2px; border-bottom:1px solid var(--border-soft); }
+.toggle-row:last-child{ border-bottom:none; }
+.toggle-row .ti{ font-size:13px; font-weight:600; }
+.toggle-row .td{ font-size:11.5px; color:var(--text-dim); margin-top:2px; }
+
+/* ---------- Attack simulator ---------- */
+.attack-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+@media (max-width:1100px){ .attack-grid{ grid-template-columns:repeat(2,1fr);} }
+.attack-card{
+  background:var(--panel-2); border:1px solid var(--border); border-radius:var(--radius);
+  padding:16px; cursor:pointer; transition:border-color .15s, transform .1s, background .15s;
+  text-align:left;
+}
+.attack-card:hover{ border-color:var(--cyan-dim); transform:translateY(-2px); background:var(--panel-3); }
+.attack-card:active{ transform:translateY(0); }
+.attack-card .aicon{ width:32px;height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-bottom:10px; }
+.attack-card .aicon svg{ width:16px;height:16px; }
+.attack-card h4{ margin:0 0 4px 0; font-size:13.5px; }
+.attack-card p{ margin:0; font-size:11.5px; color:var(--text-dim); line-height:1.4; }
+.attack-card .risk-preview{ margin-top:10px; font-family:var(--mono); font-size:10.5px; color:var(--text-faint); }
+
+.sim-stage{ margin-top:18px; }
+.pipeline{ display:flex; align-items:center; justify-content:space-between; padding:20px 6px; }
+.pnode{ display:flex; flex-direction:column; align-items:center; gap:8px; flex:1; position:relative; }
+.pnode .circ{
+  width:38px;height:38px;border-radius:50%; border:2px solid var(--border);
+  display:flex; align-items:center; justify-content:center; background:var(--bg);
+  transition:all .3s; color:var(--text-faint);
+}
+.pnode .circ svg{ width:16px;height:16px; }
+.pnode .plabel{ font-size:9.5px; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-faint); text-align:center; transition:color .3s; }
+.pnode .pstatus{ font-family:var(--mono); font-size:8.5px; color:var(--text-faint); min-height:11px; }
+.pnode.active .circ{ border-color:var(--cyan); color:var(--cyan); box-shadow:0 0 14px rgba(45,212,232,0.5); animation:node-pulse 1s infinite; }
+.pnode.active .plabel{ color:var(--cyan); }
+.pnode.done .circ{ border-color:var(--green); color:var(--green); background:rgba(47,212,122,0.08); }
+.pnode.done .plabel{ color:var(--text); }
+.pnode.flag .circ{ border-color:var(--red); color:var(--red); background:rgba(255,77,94,0.08); }
+@keyframes node-pulse{ 0%,100%{ box-shadow:0 0 8px rgba(45,212,232,0.4);} 50%{ box-shadow:0 0 20px rgba(45,212,232,0.75);} }
+.pline{ flex:1; height:2px; background:var(--border); margin:0 2px; position:relative; top:-19px; transition:background .3s; overflow:hidden; }
+.pline.on{ background:var(--cyan-dim); }
+.pline.on::after{ content:''; position:absolute; top:0; left:-30%; width:30%; height:100%; background:linear-gradient(90deg, transparent, var(--cyan), transparent); animation:travel 0.6s linear; }
+@keyframes travel{ from{ left:-30%; } to{ left:100%; } }
+
+.result-panel{ margin-top:18px; display:none; }
+.result-panel.show{ display:block; animation:fadein .3s ease; }
+.result-hero{ display:flex; align-items:center; gap:20px; padding:20px; border-radius:var(--radius); border:1px solid var(--border); }
+.result-score{ font-family:var(--mono); font-size:40px; font-weight:800; letter-spacing:-1px; }
+.result-meta h3{ margin:0 0 4px 0; font-size:16px; }
+.result-meta p{ margin:0; font-size:12px; color:var(--text-dim); }
+.result-signals{ margin-top:14px; display:flex; flex-wrap:wrap; gap:8px; }
+.signal-chip{ font-family:var(--mono); font-size:11px; padding:5px 10px; border-radius:6px; background:var(--panel-3); border:1px solid var(--border); color:var(--text-dim); }
+.signal-chip.on{ color:var(--text); border-color:var(--cyan-dim); }
+.signal-chip .cm{ color:var(--cyan); margin-right:5px; }
+
+/* ---------- Risk analysis ---------- */
+.risk-layout{ display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+@media (max-width:1000px){ .risk-layout{ grid-template-columns:1fr; } }
+.risk-row{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.risk-gauge-wrap{ display:flex; flex-direction:column; align-items:center; padding:10px 0 4px 0; }
+.reasons-list{ list-style:none; padding:0; margin:14px 0 0 0; }
+.reasons-list li{ font-size:12.5px; padding:6px 0; border-bottom:1px solid var(--border-soft); color:var(--text-dim); display:flex; gap:8px; }
+.reasons-list li::before{ content:'▸'; color:var(--cyan); }
+
+/* ---------- Filters ---------- */
+.filter-bar{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center; }
+.chip-filter{ font-family:var(--mono); font-size:11px; padding:6px 12px; border-radius:20px; border:1px solid var(--border); color:var(--text-dim); cursor:pointer; background:var(--panel-2); }
+.chip-filter.active{ color:var(--cyan); border-color:var(--cyan-dim); background:rgba(45,212,232,0.08); }
+.search-input{ max-width:260px; }
+
+/* ---------- Notifications ---------- */
+.notif-stack{ position:fixed; top:70px; right:22px; display:flex; flex-direction:column; gap:10px; z-index:999; }
+.notif{
+  width:290px; background:var(--panel-2); border:1px solid var(--red-dim); border-left:3px solid var(--red);
+  border-radius:8px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,0.5);
+  animation:notif-in .3s ease;
+}
+.notif.leaving{ animation:notif-out .3s ease forwards; }
+@keyframes notif-in{ from{ opacity:0; transform:translateX(30px);} to{opacity:1; transform:none;} }
+@keyframes notif-out{ to{ opacity:0; transform:translateX(30px); } }
+.notif-title{ display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--red); }
+.notif-body{ font-size:11.5px; color:var(--text-dim); margin-top:4px; line-height:1.4; }
+
+/* ---------- Progress bars (system health) ---------- */
+.health-row{ margin-bottom:16px; }
+.health-row:last-child{ margin-bottom:0; }
+.health-top{ display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; }
+.health-top .hv{ font-family:var(--mono); color:var(--text-dim); }
+.bar-track{ height:7px; border-radius:6px; background:var(--panel-3); overflow:hidden; }
+.bar-fill{ height:100%; border-radius:6px; transition:width .6s ease; background:linear-gradient(90deg, var(--blue), var(--cyan)); }
+.status-line{ display:flex; align-items:center; justify-content:space-between; padding:11px 0; border-bottom:1px solid var(--border-soft); font-size:13px; }
+.status-line:last-child{ border-bottom:none; }
+
+/* ---------- misc ---------- */
+.empty{ text-align:center; padding:30px 10px; color:var(--text-faint); font-size:12.5px; }
+.two-col{ display:grid; grid-template-columns:1.4fr 1fr; gap:16px; }
+@media (max-width:1100px){ .two-col{ grid-template-columns:1fr; } }
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-thumb{ background:var(--border); border-radius:6px; }
+::-webkit-scrollbar-track{ background:transparent; }
+.form-msg{ margin-top:16px; padding:16px; border-radius:var(--radius); border:1px solid var(--border); display:none; }
+.form-msg.show{ display:block; animation:fadein .3s ease; }
+.form-msg h4{ margin:0 0 4px 0; font-size:14.5px; }
+.form-msg p{ margin:0; font-size:12.5px; color:var(--text-dim); }
+.legend{ display:flex; gap:16px; font-size:11px; color:var(--text-dim); margin-top:10px; flex-wrap:wrap; }
+.legend span{ display:flex; align-items:center; gap:6px; }
+.legend i{ width:9px;height:9px;border-radius:2px; display:inline-block; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#03131a" stroke-width="2.2"><path d="M12 2 4 5v6c0 5.2 3.4 9.7 8 11 4.6-1.3 8-5.8 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-text">
+        <div class="name">AegisGuard</div>
+        <div class="tag">Threat Command</div>
+      </div>
+    </div>
+
+    <div class="nav-group-label">Monitor</div>
+    <ul class="nav" id="navList">
+      <li class="nav-item active" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span><span class="nid">01</span></li>
+      <li class="nav-item" data-page="traffic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17 9 9l4 4 8-10" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Live Traffic</span><span class="nid">02</span></li>
+      <li class="nav-item" data-page="threats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 6v6c0 5 4 9.5 9 10 5-.5 9-5 9-10V6l-9-4Z"/></svg><span>Threat Detection</span><span class="nid">03</span></li>
+      <li class="nav-item" data-page="risk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M12 22v-6M4.9 4.9l4.2 4.2M14.9 14.9l4.2 4.2M2 12h6M16 12h6M4.9 19.1l4.2-4.2M14.9 9.1l4.2-4.2"/></svg><span>Risk Analysis</span><span class="nid">04</span></li>
+    </ul>
+
+    <div class="nav-group-label">Response</div>
+    <ul class="nav">
+      <li class="nav-item" data-page="blocked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m5.5 5.5 13 13" stroke-linecap="round"/></svg><span>Blocked Requests</span><span class="nid">05</span></li>
+      <li class="nav-item" data-page="simulator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 3v4M16 3v4M7 12h2M11 12h2M15 12h2M7 15h6" stroke-linecap="round"/></svg><span>Attack Simulator</span><span class="nid">06</span></li>
+      <li class="nav-item" data-page="portal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20c1.4-4 4.2-6 7.5-6s6.1 2 7.5 6"/></svg><span>Citizen Portal</span><span class="nid">07</span></li>
+    </ul>
+
+    <div class="nav-group-label">System</div>
+    <ul class="nav">
+      <li class="nav-item" data-page="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M9 12h6M9 16h6M9 8h3"/></svg><span>Audit Logs</span><span class="nid">08</span></li>
+      <li class="nav-item" data-page="health"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2 7 4-14 2 7h6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>System Health</span><span class="nid">09</span></li>
+      <li class="nav-item" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.4 1a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.6a7.7 7.7 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.4-1a7.7 7.7 0 0 0 2.6 1.5l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.5Z"/></svg><span>Settings</span><span class="nid">10</span></li>
+    </ul>
+
+    <div class="sidebar-foot">
+      <div class="protect-pill" id="protectPill"><span class="dot"></span><span id="protectPillText">PROTECTION ACTIVE</span></div>
+    </div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="pageTitle">Dashboard<span class="sub">Real-time protection overview</span></div>
+      <div class="topbar-right">
+        <div class="clock" id="clock">--:--:--</div>
+        <div class="bell-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="bell-dot" id="bellDot"></span></div>
+        <div class="avatar">SO</div>
+      </div>
+    </div>
+
+    <div class="content" id="content">
+
+      <!-- ============ DASHBOARD ============ -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-head"><h1>Security Overview</h1><p>Live snapshot of AegisGuard's adaptive protection layer</p></div>
+
+        <div class="grid grid-4" style="margin-bottom:14px;">
+          <div class="card stat-card tag-cyan">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17 9 9l4 4 8-10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="label">Requests Inspected</div>
+            <div class="value" id="statInspected">0</div>
+            <div class="delta up" id="statInspectedDelta">+0 last min</div>
+          </div>
+          <div class="card stat-card tag-red">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 2.5 18a1.8 1.8 0 0 0 1.6 2.7h15.8a1.8 1.8 0 0 0 1.6-2.7L13.7 3.9a1.8 1.8 0 0 0-3.4 0Z"/></svg></div>
+            <div class="label">Threats Detected</div>
+            <div class="value" id="statThreats">0</div>
+            <div class="delta risk" id="statThreatsDelta">+0 last min</div>
+          </div>
+          <div class="card stat-card tag-yellow">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></div>
+            <div class="label">Requests Blocked</div>
+            <div class="value" id="statBlocked">0</div>
+            <div class="delta warn" id="statBlockedDelta">+0 last min</div>
+          </div>
+          <div class="card stat-card tag-green">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14.5-4.5M20 12a8 8 0 0 1-14.5 4.5" stroke-linecap="round"/><path d="M4 4v4h4M20 20v-4h-4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="label">Avg Latency</div>
+            <div class="value" id="statLatency">0ms</div>
+            <div class="delta up" id="statVerify">0 verifications</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head"><h3>Live Threat Feed</h3><span class="badge pill-allow">STREAMING</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Time</th><th>Request</th><th>Event</th><th>Risk</th><th>Decision</th></tr></thead>
+                <tbody id="feedBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Traffic Composition</h3></div>
+            <canvas id="dashMiniGraph" width="380" height="220" style="width:100%;height:220px;"></canvas>
+            <div class="legend">
+              <span><i style="background:var(--cyan)"></i>Normal</span>
+              <span><i style="background:var(--yellow)"></i>Suspicious</span>
+              <span><i style="background:var(--red)"></i>Blocked</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LIVE TRAFFIC ============ -->
+      <section class="page" id="page-traffic">
+        <div class="page-head"><h1>Live Traffic</h1><p>Request volume across normal, suspicious, and blocked channels</p></div>
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-head"><h3>Traffic Over Time</h3><span class="badge pill-allow">LIVE</span></div>
+          <canvas id="mainGraph" width="1000" height="320" style="width:100%;height:320px;"></canvas>
+          <div class="legend">
+            <span><i style="background:var(--cyan)"></i>Normal traffic</span>
+            <span><i style="background:var(--yellow)"></i>Suspicious traffic</span>
+            <span><i style="background:var(--red)"></i>Blocked traffic</span>
+          </div>
+        </div>
+        <div class="grid grid-3">
+          <div class="card stat-card tag-cyan"><div class="label">Normal / min</div><div class="value" id="trafNormal">0</div></div>
+          <div class="card stat-card tag-yellow"><div class="label">Suspicious / min</div><div class="value" id="trafSuspicious">0</div></div>
+          <div class="card stat-card tag-red"><div class="label">Blocked / min</div><div class="value" id="trafBlocked">0</div></div>
+        </div>
+      </section>
+
+      <!-- ============ THREAT DETECTION ============ -->
+      <section class="page" id="page-threats">
+        <div class="page-head"><h1>Threat Detection</h1><p>Category breakdown of confirmed detections since session start</p></div>
+        <div class="grid grid-4">
+          <div class="card stat-card tag-red"><div class="label">Bot Detection</div><div class="value" id="cntBot">0</div></div>
+          <div class="card stat-card tag-yellow"><div class="label">Rate Abuse</div><div class="value" id="cntRate">0</div></div>
+          <div class="card stat-card tag-cyan"><div class="label">Honeypot Detection</div><div class="value" id="cntHoneypot">0</div></div>
+          <div class="card stat-card tag-green"><div class="label">Reconnaissance</div><div class="value" id="cntRecon">0</div></div>
+        </div>
+        <div class="card" style="margin-top:14px;">
+          <div class="card-head"><h3>Detection Mix</h3></div>
+          <canvas id="threatBarCanvas" width="900" height="200" style="width:100%;height:200px;"></canvas>
+        </div>
+      </section>
+
+      <!-- ============ RISK ANALYSIS ============ -->
+      <section class="page" id="page-risk">
+        <div class="page-head"><h1>Risk Analysis</h1><p>Run the AegisGuard risk engine against a custom signal profile</p></div>
+        <div class="risk-layout">
+          <div class="card">
+            <div class="card-head"><h3>Signal Inputs</h3></div>
+            <div class="field">
+              <div class="risk-row"><label style="margin:0;">Request Frequency</label><span class="slider-value" id="rfVal">10</span></div>
+              <input type="range" min="1" max="100" value="10" id="rfSlider">
+            </div>
+            <div class="field">
+              <div class="risk-row"><label style="margin:0;">Submission Speed (sec)</label><span class="slider-value" id="ssVal">5.0s</span></div>
+              <input type="range" min="1" max="100" value="50" id="ssSlider">
+            </div>
+            <div class="toggle-row">
+              <div><div class="ti">Automation Indicator</div><div class="td">Scripted / headless input pattern</div></div>
+              <label class="toggle"><input type="checkbox" id="tgAutomation"><span class="track"><span class="knob"></span></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div class="ti">Headless Browser</div><div class="td">Missing UI rendering signature</div></div>
+              <label class="toggle"><input type="checkbox" id="tgHeadless"><span class="track"><span class="knob"></span></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div class="ti">Honeypot Trigger</div><div class="td">Hidden field was interacted with</div></div>
+              <label class="toggle"><input type="checkbox" id="tgHoneypot"><span class="track"><span class="knob"></span></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div class="ti">Abnormal Interaction</div><div class="td">Non human-like cursor / timing pattern</div></div>
+              <label class="toggle"><input type="checkbox" id="tgAbnormal"><span class="track"><span class="knob"></span></span></label>
+            </div>
+            <button class="btn btn-primary" id="analyzeBtn" style="width:100%;margin-top:14px;">Analyze Request</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Result</h3></div>
+            <div id="riskResultEmpty" class="empty">Adjust signals and click Analyze Request to run the risk engine.</div>
+            <div id="riskResultBody" style="display:none;">
+              <div class="risk-gauge-wrap">
+                <div class="result-score" id="riskScoreText">0%</div>
+                <div class="pill" id="riskLevelPill">LOW</div>
+              </div>
+              <ul class="reasons-list" id="riskReasons"></ul>
+              <div style="margin-top:14px; text-align:center;">
+                <span style="font-size:11.5px; color:var(--text-dim);">Final Action</span>
+                <div class="pill" id="riskActionPill" style="margin-top:6px; font-size:13px; padding:8px 16px;">ALLOW</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ BLOCKED REQUESTS ============ -->
+      <section class="page" id="page-blocked">
+        <div class="page-head"><h1>Blocked Requests</h1><p>Every request AegisGuard has denied this session</p></div>
+        <div class="card">
+          <div class="filter-bar">
+            <input type="text" class="search-input" id="blockedSearch" placeholder="Search by ID, threat, or risk...">
+            <span class="chip-filter active" data-filter="all">All</span>
+            <span class="chip-filter" data-filter="bot">Bot</span>
+            <span class="chip-filter" data-filter="bruteforce">Brute Force</span>
+            <span class="chip-filter" data-filter="slothoarding">Slot Hoarding</span>
+            <span class="chip-filter" data-filter="honeypot">Honeypot</span>
+            <span class="chip-filter" data-filter="recon">Reconnaissance</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Request ID</th><th>Threat</th><th>Risk</th><th>Reason</th><th>Time</th><th>Action</th></tr></thead>
+              <tbody id="blockedBody"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="blockedEmpty" style="display:none;">No blocked requests match your filters yet.</div>
+        </div>
+      </section>
+
+      <!-- ============ ATTACK SIMULATOR ============ -->
+      <section class="page" id="page-simulator">
+        <div class="page-head"><h1>Attack Simulator</h1><p>Trigger a scenario and watch it move through the AegisGuard pipeline live</p></div>
+        <div class="attack-grid" id="attackGrid"></div>
+
+        <div class="sim-stage">
+          <div class="card">
+            <div class="card-head"><h3>Detection Pipeline</h3><span class="badge pill-allow" id="pipelineStatus">IDLE</span></div>
+            <div class="pipeline" id="pipeline">
+              <div class="pnode" data-stage="0"><div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/></svg></div><div class="plabel">Request<br>Received</div><div class="pstatus"></div></div>
+              <div class="pline"></div>
+              <div class="pnode" data-stage="1"><div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 6v6c0 5 4 9.5 9 10 5-.5 9-5 9-10V6l-9-4Z"/></svg></div><div class="plabel">Environment<br>Check</div><div class="pstatus"></div></div>
+              <div class="pline"></div>
+              <div class="pnode" data-stage="2"><div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20c1.4-4 4.2-6 7.5-6s6.1 2 7.5 6"/></svg></div><div class="plabel">Behavior<br>Check</div><div class="pstatus"></div></div>
+              <div class="pline"></div>
+              <div class="pnode" data-stage="3"><div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3" stroke-linecap="round"/></svg></div><div class="plabel">Context<br>Check</div><div class="pstatus"></div></div>
+              <div class="pline"></div>
+              <div class="pnode" data-stage="4"><div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M12 22v-6M4.9 4.9l4.2 4.2M14.9 14.9l4.2 4.2M2 12h6M16 12h6M4.9 19.1l4.2-4.2M14.9 9.1l4.2-4.2"/></svg></div><div class="plabel">Risk<br>Engine</div><div class="pstatus"></div></div>
+              <div class="pline"></div>
+              <div class="pnode" data-stage="5"><div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="plabel">Final<br>Decision</div><div class="pstatus"></div></div>
+            </div>
+
+            <div class="result-panel" id="simResultPanel">
+              <div class="result-hero" id="simResultHero">
+                <div class="result-score" id="simScore">0%</div>
+                <div class="result-meta">
+                  <h3 id="simScenarioName">—</h3>
+                  <p id="simDecisionText">—</p>
+                </div>
+              </div>
+              <div class="result-signals" id="simSignals"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CITIZEN PORTAL ============ -->
+      <section class="page" id="page-portal">
+        <div class="page-head"><h1>Citizen Portal</h1><p>Public-facing service request form, protected transparently by AegisGuard</p></div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head"><h3>Government Service Request</h3></div>
+            <div class="field"><label>Full Name</label><input type="text" id="cfName" placeholder="e.g. Priya Sharma"></div>
+            <div class="field"><label>Mobile Number</label><input type="tel" id="cfMobile" placeholder="e.g. 98XXXXXXXX"></div>
+            <div class="field"><label>Service</label>
+              <select id="cfService">
+                <option>Birth Certificate</option>
+                <option>Passport Renewal</option>
+                <option>Driving License Slot</option>
+                <option>Property Tax Payment</option>
+                <option>Ration Card Update</option>
+              </select>
+            </div>
+            <div class="grid grid-2">
+              <div class="field"><label>Date</label><input type="date" id="cfDate"></div>
+              <div class="field"><label>Time</label><input type="time" id="cfTime"></div>
+            </div>
+            <button class="btn btn-primary" style="width:100%;" id="cfSubmit">Submit Request</button>
+            <div class="form-msg" id="cfMsg">
+              <h4 id="cfMsgTitle">—</h4>
+              <p id="cfMsgBody">—</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>How this form is protected</h3></div>
+            <p style="font-size:12.5px; color:var(--text-dim); line-height:1.6;">
+              Every submission is scored locally by the same AegisGuard risk engine used across this prototype.
+              Try submitting the form quickly and repeatedly to see the request get flagged, or fill it out normally to see it pass.
+            </p>
+            <ul class="reasons-list">
+              <li>Timing between field interactions is checked</li>
+              <li>Repeated rapid submissions raise the risk score</li>
+              <li>A hidden honeypot field catches scripted bots</li>
+              <li>Decisions: Allow, Step-up verification, or Block</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ AUDIT LOGS ============ -->
+      <section class="page" id="page-audit">
+        <div class="page-head"><h1>Audit Logs</h1><p>Chronological record of system and policy events this session</p></div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Detail</th></tr></thead>
+              <tbody id="auditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SYSTEM HEALTH ============ -->
+      <section class="page" id="page-health">
+        <div class="page-head"><h1>System Health</h1><p>Runtime metrics for the AegisGuard inspection layer</p></div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head"><h3>Resource Utilization</h3></div>
+            <div class="health-row">
+              <div class="health-top"><span>CPU</span><span class="hv" id="hCpuVal">0%</span></div>
+              <div class="bar-track"><div class="bar-fill" id="hCpuBar" style="width:0%"></div></div>
+            </div>
+            <div class="health-row">
+              <div class="health-top"><span>Memory</span><span class="hv" id="hMemVal">0%</span></div>
+              <div class="bar-track"><div class="bar-fill" id="hMemBar" style="width:0%"></div></div>
+            </div>
+            <div class="health-row">
+              <div class="health-top"><span>Requests / sec</span><span class="hv" id="hReqVal">0</span></div>
+              <div class="bar-track"><div class="bar-fill" id="hReqBar" style="width:0%"></div></div>
+            </div>
+            <div class="health-row">
+              <div class="health-top"><span>Latency</span><span class="hv" id="hLatVal">0ms</span></div>
+              <div class="bar-track"><div class="bar-fill" id="hLatBar" style="width:0%"></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Subsystem Status</h3></div>
+            <div class="status-line"><span>Threat Engine</span><span class="pill pill-allow" id="hThreatEngine"><span class="pill-dot"></span>OPERATIONAL</span></div>
+            <div class="status-line"><span>Traffic Monitor</span><span class="pill pill-allow" id="hTrafficMonitor"><span class="pill-dot"></span>OPERATIONAL</span></div>
+            <div class="status-line"><span>Risk Engine</span><span class="pill pill-allow"><span class="pill-dot"></span>OPERATIONAL</span></div>
+            <div class="status-line"><span>Storage (local)</span><span class="pill pill-allow"><span class="pill-dot"></span>OPERATIONAL</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section class="page" id="page-settings">
+        <div class="page-head"><h1>Settings</h1><p>Detection modules used by the local risk engine. Changes apply immediately.</p></div>
+        <div class="card" style="max-width:640px;">
+          <div class="toggle-row">
+            <div><div class="ti">Protection Mode</div><div class="td">Master switch — disabling allows all traffic regardless of score</div></div>
+            <label class="toggle"><input type="checkbox" id="setProtection" checked><span class="track"><span class="knob"></span></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="ti">Bot Detection</div><div class="td">Automation and headless browser signatures</div></div>
+            <label class="toggle"><input type="checkbox" id="setBot" checked><span class="track"><span class="knob"></span></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="ti">Honeypot Detection</div><div class="td">Hidden field interaction traps</div></div>
+            <label class="toggle"><input type="checkbox" id="setHoneypot" checked><span class="track"><span class="knob"></span></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="ti">Behavioral Analysis</div><div class="td">Timing and interaction pattern scoring</div></div>
+            <label class="toggle"><input type="checkbox" id="setBehavioral" checked><span class="track"><span class="knob"></span></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="ti">Rate Monitoring</div><div class="td">Request frequency and interval abuse</div></div>
+            <label class="toggle"><input type="checkbox" id="setRate" checked><span class="track"><span class="knob"></span></span></label>
+          </div>
+        </div>
+        <p style="font-size:11.5px; color:var(--text-faint); margin-top:12px;" id="settingsSavedNote">Settings are saved automatically to this browser.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div class="notif-stack" id="notifStack"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   STATE
+============================================================ */
+const DEFAULT_SETTINGS = { protection:true, bot:true, honeypot:true, behavioral:true, rate:true };
+
+const STATE = {
+  settings: loadSettings(),
+  stats: { inspected: 128492, threats: 342, blocked: 289, verifications: 156, latency: 42, inspectedLastMin:0, threatsLastMin:0, blockedLastMin:0 },
+  counters: { bot:0, rate:0, honeypot:0, recon:0 },
+  feed: [],
+  blocked: [],
+  audit: [],
+  traffic: { normal:[], suspicious:[], blocked:[] },
+  trafficPerMin: { normal:0, suspicious:0, blocked:0 },
+  blockedFilter: 'all',
+  blockedSearch: '',
+  simRunning: false,
+  reqCounter: 8300
+};
+const TRAFFIC_WINDOW = 50;
+for(let i=0;i<TRAFFIC_WINDOW;i++){ STATE.traffic.normal.push(6+Math.random()*3); STATE.traffic.suspicious.push(1+Math.random()*2); STATE.traffic.blocked.push(Math.random()*1); }
+
+function loadSettings(){
+  try{
+    const raw = localStorage.getItem('aegisguard_settings');
+    if(raw) return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw));
+  }catch(e){}
+  return Object.assign({}, DEFAULT_SETTINGS);
+}
+function saveSettings(){
+  try{ localStorage.setItem('aegisguard_settings', JSON.stringify(STATE.settings)); }catch(e){}
+}
+
+/* ============================================================
+   RISK ENGINE  (section 5)
+============================================================ */
+function calculateRisk(signals, settings){
+  settings = settings || STATE.settings;
+  let score = 0;
+  const reasons = [];
+
+  if(signals.automation && settings.bot){ score += 30; reasons.push('Automation detected'); }
+  if(signals.headless && settings.bot){ score += 25; reasons.push('Headless browser signature'); }
+  if(signals.fastSubmission && settings.behavioral){ score += 20; reasons.push('Very fast submission'); }
+  if(signals.highFrequency && settings.rate){ score += 20; reasons.push('High request frequency'); }
+  if(signals.honeypot && settings.honeypot){ score += 30; reasons.push('Honeypot field triggered'); }
+  if(signals.abnormalBehavior && settings.behavioral){ score += 15; reasons.push('Abnormal interaction pattern'); }
+  if(signals.normalBehavior){ score -= 15; }
+
+  score = Math.max(0, Math.min(100, score));
+  if(!settings.protection){ score = Math.min(score, 24); reasons.push('Protection mode disabled — score capped'); }
+
+  let level, decision;
+  if(score < 50){ level='LOW'; decision='ALLOW'; }
+  else if(score < 80){ level='MEDIUM'; decision='STEP-UP'; }
+  else{ level='HIGH'; decision='BLOCK'; }
+  if(!settings.protection) decision='ALLOW';
+
+  if(reasons.length===0) reasons.push('No risk signals present');
+
+  return { score, level, decision, reasons };
+}
+
+/* ============================================================
+   ATTACK SCENARIOS  (section 3, tuned to hit brief's target numbers
+   when every setting is ON; toggling settings off reduces the score)
+============================================================ */
+const SCENARIOS = {
+  normal: {
+    name:'Normal Citizen', category:'normal',
+    detectors:[ {label:'Baseline session variance', points:18, gate:null} ],
+    description:'Ordinary citizen submitting a routine request.',
+    counters:[]
+  },
+  rapid_bot: {
+    name:'Rapid Bot', category:'bot',
+    detectors:[
+      {label:'Automation pattern', points:30, gate:'bot'},
+      {label:'Headless browser signature', points:21, gate:'bot'},
+      {label:'Extremely fast submission', points:20, gate:'behavioral'},
+      {label:'Abnormal request frequency', points:20, gate:'rate'}
+    ],
+    description:'Scripted client submitting far faster than any human could.',
+    counters:['bot']
+  },
+  slot_hoarding: {
+    name:'Slot Hoarding Bot', category:'slothoarding',
+    detectors:[
+      {label:'Automation pattern', points:30, gate:'bot'},
+      {label:'Repeated requests', points:25, gate:'rate'},
+      {label:'Very short interval', points:21, gate:'rate'},
+      {label:'Same device pattern', points:20, gate:'behavioral'}
+    ],
+    description:'Automated client hoarding limited appointment slots.',
+    counters:['bot','rate']
+  },
+  brute_force: {
+    name:'Brute Force', category:'bruteforce',
+    detectors:[
+      {label:'Repeated attempts', points:30, gate:'rate'},
+      {label:'High request frequency', points:33, gate:'rate'},
+      {label:'Automation suspected', points:30, gate:'bot'}
+    ],
+    description:'Sustained repeated attempts against a login or form endpoint.',
+    counters:['rate']
+  },
+  suspicious_browser: {
+    name:'Suspicious Browser', category:'recon',
+    detectors:[
+      {label:'Headless browser signature', points:25, gate:'bot'},
+      {label:'Unusual fingerprint', points:25, gate:'behavioral'},
+      {label:'Moderate request frequency', points:22, gate:'rate'}
+    ],
+    description:'Client environment shows an inconsistent, possibly spoofed fingerprint.',
+    counters:['recon']
+  },
+  honeypot: {
+    name:'Honeypot Attack', category:'honeypot',
+    detectors:[
+      {label:'Honeypot field triggered', points:50, gate:'honeypot'},
+      {label:'Automation pattern', points:30, gate:'bot'},
+      {label:'Abnormal timing', points:18, gate:'behavioral'}
+    ],
+    description:'Client filled a field that is invisible to real users.',
+    counters:['honeypot']
+  }
+};
+
+function runScenarioEngine(key, settings){
+  settings = settings || STATE.settings;
+  const def = SCENARIOS[key];
+  let score = 0;
+  const activeSignals = [];
+  const allSignals = [];
+  def.detectors.forEach(d=>{
+    const gateOn = d.gate ? settings[d.gate] : true;
+    allSignals.push({ label:d.label, on: gateOn });
+    if(gateOn){ score += d.points; activeSignals.push(d.label); }
+  });
+  const jitter = Math.round((Math.random()*6)-3);
+  score = Math.max(0, Math.min(100, score + (def.category==='normal'? Math.round((Math.random()*6)-3) : jitter)));
+  if(!settings.protection) score = Math.min(score, 22);
+
+  let level, decision;
+  if(score < 50){ level='LOW'; decision='ALLOW'; }
+  else if(score < 80){ level='MEDIUM'; decision='STEP-UP'; }
+  else{ level='HIGH'; decision='BLOCK'; }
+  if(!settings.protection) decision='ALLOW';
+
+  return { score, level, decision, signals: allSignals, activeSignals, def };
+}
+
+/* ============================================================
+   UTIL
+============================================================ */
+function pad(n){ return n<10 ? '0'+n : ''+n; }
+function nowTimeStr(){ const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()); }
+function fmt(n){ return n.toLocaleString('en-US'); }
+function nextReqId(){ STATE.reqCounter++; return 'REQ-'+STATE.reqCounter.toString(16).toUpperCase().padStart(4,'0'); }
+function decisionPillClass(decision){ return decision==='ALLOW' ? 'pill-allow' : decision==='STEP-UP'||decision==='VERIFY' ? 'pill-verify' : 'pill-block'; }
+function decisionLabel(decision){ return decision==='STEP-UP' ? 'VERIFY' : decision; }
+function catLabel(cat){
+  return { bot:'Bot Detection', rate:'Rate Abuse', slothoarding:'Slot Hoarding', bruteforce:'Brute Force', honeypot:'Honeypot', recon:'Reconnaissance', normal:'Normal' }[cat] || cat;
+}
+
+/* ============================================================
+   NAVIGATION
+============================================================ */
+const PAGE_TITLES = {
+  dashboard:['Dashboard','Real-time protection overview'],
+  traffic:['Live Traffic','Request volume across all channels'],
+  threats:['Threat Detection','Detection category breakdown'],
+  risk:['Risk Analysis','Manual signal-based scoring'],
+  blocked:['Blocked Requests','Denied request log'],
+  simulator:['Attack Simulator','Scenario-driven pipeline demo'],
+  portal:['Citizen Portal','Protected public service form'],
+  audit:['Audit Logs','System event history'],
+  health:['System Health','Runtime performance metrics'],
+  settings:['Settings','Detection module configuration']
+};
+document.querySelectorAll('.nav-item').forEach(item=>{
+  item.addEventListener('click', ()=>{
+    const page = item.getAttribute('data-page');
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    item.classList.add('active');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-'+page).classList.add('active');
+    const t = PAGE_TITLES[page];
+    document.getElementById('pageTitle').innerHTML = t[0] + '<span class="sub">'+t[1]+'</span>';
+  });
+});
+
+/* ============================================================
+   CLOCK
+============================================================ */
+setInterval(()=>{ document.getElementById('clock').textContent = nowTimeStr(); }, 1000);
+document.getElementById('clock').textContent = nowTimeStr();
+
+/* ============================================================
+   RENDER: DASHBOARD STATS
+============================================================ */
+function renderStats(){
+  document.getElementById('statInspected').textContent = fmt(STATE.stats.inspected);
+  document.getElementById('statThreats').textContent = fmt(STATE.stats.threats);
+  document.getElementById('statBlocked').textContent = fmt(STATE.stats.blocked);
+  document.getElementById('statLatency').textContent = STATE.stats.latency + 'ms';
+  document.getElementById('statVerify').textContent = STATE.stats.verifications + ' verifications';
+  document.getElementById('statInspectedDelta').textContent = '+' + STATE.stats.inspectedLastMin + ' last min';
+  document.getElementById('statThreatsDelta').textContent = '+' + STATE.stats.threatsLastMin + ' last min';
+  document.getElementById('statBlockedDelta').textContent = '+' + STATE.stats.blockedLastMin + ' last min';
+}
+
+/* ============================================================
+   FEED  (section 2)
+============================================================ */
+const EVENT_LABELS_NORMAL = ['Standard Page View','Form Load','Normal Login','Session Refresh','Routine API Call'];
+const EVENT_LABELS_SUSPICIOUS = ['Rapid Form Submission','Unusual Traffic Pattern','Suspicious IP Reputation','Irregular Session Timing','Multiple Rapid Clicks'];
+const EVENT_LABELS_MALICIOUS = ['Rapid Bot Detected','Repeated Login Attempts','Honeypot Field Access','Automated Script Signature','Slot Hoarding Pattern','Reconnaissance Scan'];
+
+function pushFeedEvent(evt){
+  STATE.feed.unshift(evt);
+  if(STATE.feed.length > 15) STATE.feed.pop();
+  renderFeed();
+}
+function renderFeed(){
+  const body = document.getElementById('feedBody');
+  body.innerHTML = STATE.feed.map((e,i)=>{
+    return '<tr class="'+(i===0?'row-new':'')+'"><td>'+e.time+'</td><td>'+e.id+'</td><td style="font-family:var(--sans); color:var(--text-dim);">'+e.label+'</td><td>'+e.risk+'%</td><td><span class="pill '+decisionPillClass(e.decision)+'"><span class="pill-dot"></span>'+decisionLabel(e.decision)+'</span></td></tr>';
+  }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-faint);font-family:var(--sans);">No events yet</td></tr>';
+}
+
+/* ============================================================
+   AUDIT LOG
+============================================================ */
+function pushAudit(actor, event, detail){
+  STATE.audit.unshift({ time:nowTimeStr(), actor, event, detail });
+  if(STATE.audit.length > 60) STATE.audit.pop();
+  renderAudit();
+}
+function renderAudit(){
+  const body = document.getElementById('auditBody');
+  body.innerHTML = STATE.audit.map((a,i)=>{
+    return '<tr class="'+(i===0?'row-new':'')+'"><td>'+a.time+'</td><td style="font-family:var(--sans);color:var(--text-dim);">'+a.actor+'</td><td style="font-family:var(--sans);">'+a.event+'</td><td style="font-family:var(--sans);color:var(--text-dim);">'+a.detail+'</td></tr>';
+  }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--text-faint);font-family:var(--sans);">No log entries yet</td></tr>';
+}
+
+/* ============================================================
+   BLOCKED REQUESTS  (section 8, 14)
+============================================================ */
+function pushBlocked(entry){
+  STATE.blocked.unshift(entry);
+  renderBlocked();
+}
+function renderBlocked(){
+  const body = document.getElementById('blockedBody');
+  const q = STATE.blockedSearch.trim().toLowerCase();
+  const filtered = STATE.blocked.filter(b=>{
+    if(STATE.blockedFilter !== 'all' && b.category !== STATE.blockedFilter) return false;
+    if(!q) return true;
+    return b.id.toLowerCase().includes(q) || b.threat.toLowerCase().includes(q) || (''+b.risk).includes(q);
+  });
+  document.getElementById('blockedEmpty').style.display = filtered.length ? 'none' : 'block';
+  body.innerHTML = filtered.slice(0,200).map((b,i)=>{
+    return '<tr class="'+(i===0?'row-new':'')+'"><td>'+b.id+'</td><td style="font-family:var(--sans);">'+b.threat+'</td><td>'+b.risk+'%</td><td style="font-family:var(--sans);color:var(--text-dim);">'+b.reason+'</td><td>'+b.time+'</td><td><span class="pill pill-block"><span class="pill-dot"></span>BLOCKED</span></td></tr>';
+  }).join('');
+}
+document.getElementById('blockedSearch').addEventListener('input', e=>{ STATE.blockedSearch = e.target.value; renderBlocked(); });
+document.querySelectorAll('.chip-filter').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    document.querySelectorAll('.chip-filter').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active');
+    STATE.blockedFilter = chip.getAttribute('data-filter');
+    renderBlocked();
+  });
+});
+
+/* ============================================================
+   THREAT COUNTERS  (section 9)
+============================================================ */
+function bumpCounter(name){
+  STATE.counters[name] = (STATE.counters[name]||0) + 1;
+  renderCounters();
+}
+function renderCounters(){
+  document.getElementById('cntBot').textContent = STATE.counters.bot;
+  document.getElementById('cntRate').textContent = STATE.counters.rate;
+  document.getElementById('cntHoneypot').textContent = STATE.counters.honeypot;
+  document.getElementById('cntRecon').textContent = STATE.counters.recon;
+  drawThreatBar();
+}
+
+/* ============================================================
+   NOTIFICATIONS (section 12)
+============================================================ */
+function showNotification(title, body){
+  const stack = document.getElementById('notifStack');
+  const el = document.createElement('div');
+  el.className = 'notif';
+  el.innerHTML = '<div class="notif-title">🔴 '+title+'</div><div class="notif-body">'+body+'</div>';
+  stack.appendChild(el);
+  document.getElementById('bellDot').classList.add('show');
+  setTimeout(()=>{
+    el.classList.add('leaving');
+    setTimeout(()=>el.remove(), 320);
+  }, 4200);
+}
+
+/* ============================================================
+   CENTRAL EVENT PROCESSOR — connects every page (section 10)
+============================================================ */
+function processSecurityEvent(opts){
+  // opts: { source, category, threat, score, decision, signalsUsed }
+  const id = nextReqId();
+  const time = nowTimeStr();
+  STATE.stats.inspected++;
+  STATE.stats.inspectedLastMin++;
+
+  const label = opts.threat;
+  pushFeedEvent({ time, id, label, risk: opts.score, decision: opts.decision });
+
+  if(opts.decision !== 'ALLOW'){
+    STATE.stats.threats++;
+    STATE.stats.threatsLastMin++;
+  }
+  if(opts.decision === 'STEP-UP'){
+    STATE.stats.verifications++;
+  }
+  if(opts.decision === 'BLOCK'){
+    STATE.stats.blocked++;
+    STATE.stats.blockedLastMin++;
+    pushBlocked({
+      id, threat: opts.threat, risk: opts.score,
+      reason: (opts.signalsUsed && opts.signalsUsed[0]) || 'High composite risk score',
+      time, category: opts.category
+    });
+    (opts.counters||[]).forEach(bumpCounter);
+    if(opts.notify !== false){
+      showNotification('Threat Detected', opts.threat + ' detected<br>Risk Score: ' + opts.score + '%');
+    }
+    pushAudit('AegisGuard', 'Request Blocked', opts.threat + ' — '+id+' — risk '+opts.score+'%');
+  } else if(opts.decision === 'STEP-UP'){
+    pushAudit('AegisGuard', 'Step-up Verification', opts.threat + ' — '+id+' — risk '+opts.score+'%');
+  }
+
+  // traffic graph sample
+  if(opts.decision === 'BLOCK'){
+    STATE.traffic.blocked.push(6+Math.random()*4);
+    STATE.traffic.suspicious.push(2+Math.random()*3);
+    STATE.traffic.normal.push(3+Math.random()*2);
+    STATE.trafficPerMin.blocked++;
+  } else if(opts.decision === 'STEP-UP'){
+    STATE.traffic.blocked.push(Math.random()*1);
+    STATE.traffic.suspicious.push(5+Math.random()*3);
+    STATE.traffic.normal.push(4+Math.random()*2);
+    STATE.trafficPerMin.suspicious++;
+  } else {
+    STATE.traffic.blocked.push(Math.random()*0.6);
+    STATE.traffic.suspicious.push(Math.random()*1.5);
+    STATE.traffic.normal.push(6+Math.random()*3);
+    STATE.trafficPerMin.normal++;
+  }
+  if(STATE.traffic.normal.length > TRAFFIC_WINDOW){ STATE.traffic.normal.shift(); STATE.traffic.suspicious.shift(); STATE.traffic.blocked.shift(); }
+
+  renderStats();
+  drawAllGraphs();
+  drawTrafficStats();
+}
+
+/* ============================================================
+   BACKGROUND SIMULATION ENGINE (section 1, 2, 11)
+============================================================ */
+function backgroundTick(){
+  const roll = Math.random();
+  let category, score, decision, threat, counters=[];
+  if(roll < 0.70){
+    category='normal'; threat = pick(EVENT_LABELS_NORMAL);
+    score = rand(10,35); decision='ALLOW';
+  } else if(roll < 0.90){
+    category='recon'; threat = pick(EVENT_LABELS_SUSPICIOUS);
+    score = rand(50,79); decision='STEP-UP';
+  } else {
+    threat = pick(EVENT_LABELS_MALICIOUS);
+    score = rand(80,100); decision='BLOCK';
+    if(threat.includes('Bot')||threat.includes('Script')){ category='bot'; counters=['bot']; }
+    else if(threat.includes('Login')){ category='bruteforce'; counters=['rate']; }
+    else if(threat.includes('Honeypot')){ category='honeypot'; counters=['honeypot']; }
+    else if(threat.includes('Slot')){ category='slothoarding'; counters=['bot','rate']; }
+    else { category='recon'; counters=['recon']; }
+  }
+  if(!STATE.settings.protection){ decision='ALLOW'; }
+
+  processSecurityEvent({ source:'background', category, threat, score, decision, counters, notify: decision==='BLOCK' && Math.random()<0.5 });
+
+  // latency wobble
+  STATE.stats.latency = Math.max(18, Math.min(95, STATE.stats.latency + rand(-4,4)));
+  renderStats();
+}
+function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+setInterval(backgroundTick, 3800);
+setInterval(()=>{ STATE.stats.inspectedLastMin=0; STATE.stats.threatsLastMin=0; STATE.stats.blockedLastMin=0; STATE.trafficPerMin={normal:0,suspicious:0,blocked:0}; }, 60000);
+
+/* ============================================================
+   CANVAS GRAPHS (section 11) — pure canvas, no libraries
+============================================================ */
+function drawLineGraph(canvas, series, colors){
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  // grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  for(let i=0;i<=4;i++){
+    const y = (h/4)*i;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+  }
+  const max = Math.max(10, ...series.flat());
+  series.forEach((s, si)=>{
+    ctx.beginPath();
+    s.forEach((v,i)=>{
+      const x = (w/(s.length-1))*i;
+      const y = h - (v/max)*h*0.88 - 4;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle = colors[si];
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // fill
+    ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
+    ctx.globalAlpha = 0.08;
+    ctx.fillStyle = colors[si];
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+}
+function drawAllGraphs(){
+  const colors = [getCss('--cyan'), getCss('--yellow'), getCss('--red')];
+  const mainCanvas = document.getElementById('mainGraph');
+  if(mainCanvas){ resizeCanvas(mainCanvas); drawLineGraph(mainCanvas, [STATE.traffic.normal, STATE.traffic.suspicious, STATE.traffic.blocked], colors); }
+  const miniCanvas = document.getElementById('dashMiniGraph');
+  if(miniCanvas){ resizeCanvas(miniCanvas); drawLineGraph(miniCanvas, [STATE.traffic.normal, STATE.traffic.suspicious, STATE.traffic.blocked], colors); }
+}
+function resizeCanvas(c){
+  const rect = c.getBoundingClientRect();
+  if(rect.width && c.width !== Math.floor(rect.width*2)){
+    c.width = Math.floor(rect.width);
+    c.height = Math.floor(rect.height);
+  }
+}
+function getCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+function drawThreatBar(){
+  const c = document.getElementById('threatBarCanvas');
+  if(!c) return;
+  resizeCanvas(c);
+  const ctx = c.getContext('2d');
+  const w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const data = [
+    {label:'Bot', val:STATE.counters.bot, color:getCss('--red')},
+    {label:'Rate Abuse', val:STATE.counters.rate, color:getCss('--yellow')},
+    {label:'Honeypot', val:STATE.counters.honeypot, color:getCss('--cyan')},
+    {label:'Recon', val:STATE.counters.recon, color:getCss('--green')}
+  ];
+  const max = Math.max(1, ...data.map(d=>d.val));
+  const barW = w/(data.length*2);
+  ctx.font = '11px monospace';
+  data.forEach((d,i)=>{
+    const x = (w/data.length)*i + (w/data.length - barW)/2;
+    const barH = (d.val/max) * (h-40);
+    ctx.fillStyle = d.color;
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(x, h-30-barH, barW, barH);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = getCss('--text-dim');
+    ctx.textAlign='center';
+    ctx.fillText(d.label, x+barW/2, h-12);
+    ctx.fillStyle = getCss('--text');
+    ctx.fillText(d.val, x+barW/2, h-34-barH);
+  });
+}
+function drawTrafficStats(){
+  const n = document.getElementById('trafNormal'), s = document.getElementById('trafSuspicious'), b = document.getElementById('trafBlocked');
+  if(n) n.textContent = STATE.trafficPerMin.normal;
+  if(s) s.textContent = STATE.trafficPerMin.suspicious;
+  if(b) b.textContent = STATE.trafficPerMin.blocked;
+}
+
+/* ============================================================
+   ATTACK SIMULATOR UI (section 3, 4)
+============================================================ */
+const SCENARIO_ICONS = {
+  normal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20c1.4-4 4.2-6 7.5-6s6.1 2 7.5 6"/></svg>',
+  rapid_bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="2"/><path d="M9 3v4M15 3v4M9 13h.01M15 13h.01"/></svg>',
+  slot_hoarding: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
+  brute_force: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  suspicious_browser: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+  honeypot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 6v6c0 5 4 9.5 9 10 5-.5 9-5 9-10V6l-9-4Z"/></svg>'
+};
+const attackGrid = document.getElementById('attackGrid');
+Object.keys(SCENARIOS).forEach(key=>{
+  const def = SCENARIOS[key];
+  const targetScore = def.detectors.reduce((s,d)=>s+d.points,0);
+  const div = document.createElement('div');
+  div.className = 'attack-card';
+  const colorVar = targetScore>=80? '--red' : targetScore>=50? '--yellow' : '--green';
+  div.innerHTML = '<div class="aicon" style="background:color-mix(in srgb, var('+colorVar+') 15%, transparent); color:var('+colorVar+')">'+SCENARIO_ICONS[key]+'</div>'+
+    '<h4>'+def.name+'</h4><p>'+def.description+'</p>'+
+    '<div class="risk-preview">Expected risk ~'+targetScore+'%</div>';
+  div.addEventListener('click', ()=> runAttackScenario(key));
+  attackGrid.appendChild(div);
+});
+
+const PIPELINE_STAGE_TEXT = ['Received','Scanning','Scanning','Scanning','Calculating','Decided'];
+function runAttackScenario(key){
+  if(STATE.simRunning) return;
+  STATE.simRunning = true;
+  document.getElementById('pipelineStatus').textContent = 'ANALYZING';
+  document.getElementById('pipelineStatus').className = 'badge pill-verify';
+  document.getElementById('simResultPanel').classList.remove('show');
+
+  const nodes = Array.from(document.querySelectorAll('#pipeline .pnode'));
+  nodes.forEach(n=>{ n.classList.remove('active','done','flag'); n.querySelector('.pstatus').textContent=''; });
+
+  const result = runScenarioEngine(key, STATE.settings);
+  const willFlag = result.decision !== 'ALLOW';
+
+  let stage = 0;
+  const stepTime = 380;
+  function advance(){
+    if(stage>0){
+      const prev = nodes[stage-1];
+      prev.classList.remove('active');
+      prev.classList.add(willFlag && stage>=4 ? 'flag' : 'done');
+      prev.querySelector('.pstatus').textContent = 'done';
+    }
+    if(stage < nodes.length){
+      const cur = nodes[stage];
+      cur.classList.add('active');
+      cur.querySelector('.pstatus').textContent = PIPELINE_STAGE_TEXT[stage].toLowerCase();
+      const line = cur.previousElementSibling;
+      if(line && line.classList.contains('pline')) line.classList.add('on');
+      stage++;
+      setTimeout(advance, stepTime);
+    } else {
+      const last = nodes[nodes.length-1];
+      last.classList.remove('active');
+      last.classList.add(willFlag ? 'flag' : 'done');
+      last.querySelector('.pstatus').textContent = result.decision;
+      finishScenario(key, result);
+    }
+  }
+  advance();
+}
+
+function finishScenario(key, result){
+  const def = result.def;
+  document.getElementById('pipelineStatus').textContent = 'IDLE';
+  document.getElementById('pipelineStatus').className = 'badge pill-allow';
+
+  document.getElementById('simScore').textContent = result.score + '%';
+  document.getElementById('simScore').style.color = result.decision==='BLOCK' ? getCss('--red') : result.decision==='STEP-UP' ? getCss('--yellow') : getCss('--green');
+  document.getElementById('simScenarioName').textContent = def.name + ' — ' + result.level + ' RISK';
+  document.getElementById('simDecisionText').innerHTML = 'Decision: <span class="pill '+decisionPillClass(result.decision)+'" style="margin-left:4px;"><span class="pill-dot"></span>'+decisionLabel(result.decision)+'</span>';
+  document.getElementById('simSignals').innerHTML = result.signals.map(s=>{
+    return '<span class="signal-chip '+(s.on?'on':'')+'"><span class="cm">'+(s.on?'✓':'✕')+'</span>'+s.label+'</span>';
+  }).join('');
+  document.getElementById('simResultPanel').classList.add('show');
+
+  processSecurityEvent({
+    source:'simulator', category:def.category, threat:def.name,
+    score:result.score, decision:result.decision,
+    signalsUsed: result.activeSignals, counters: def.counters
+  });
+  pushAudit('Operator', 'Scenario Run', def.name + ' simulated — risk '+result.score+'% — '+result.decision);
+
+  STATE.simRunning = false;
+}
+
+/* ============================================================
+   RISK ANALYSIS PAGE (section 6)
+============================================================ */
+const rfSlider = document.getElementById('rfSlider'), ssSlider = document.getElementById('ssSlider');
+rfSlider.addEventListener('input', ()=>{ document.getElementById('rfVal').textContent = rfSlider.value; });
+ssSlider.addEventListener('input', ()=>{
+  const secs = (1 + (ssSlider.value/100)*9).toFixed(1);
+  document.getElementById('ssVal').textContent = secs+'s';
+});
+
+document.getElementById('analyzeBtn').addEventListener('click', ()=>{
+  const freq = parseInt(rfSlider.value,10);
+  const speedSec = 1 + (ssSlider.value/100)*9;
+  const signals = {
+    automation: document.getElementById('tgAutomation').checked,
+    headless: document.getElementById('tgHeadless').checked,
+    honeypot: document.getElementById('tgHoneypot').checked,
+    abnormalBehavior: document.getElementById('tgAbnormal').checked,
+    fastSubmission: speedSec < 1.6,
+    highFrequency: freq > 55,
+    normalBehavior: !document.getElementById('tgAutomation').checked && !document.getElementById('tgHeadless').checked && !document.getElementById('tgHoneypot').checked && !document.getElementById('tgAbnormal').checked && freq<40 && speedSec>2.5
+  };
+  const result = calculateRisk(signals, STATE.settings);
+
+  document.getElementById('riskResultEmpty').style.display='none';
+  document.getElementById('riskResultBody').style.display='block';
+  document.getElementById('riskScoreText').textContent = result.score + '%';
+  document.getElementById('riskScoreText').style.color = result.decision==='BLOCK'?getCss('--red'):result.decision==='STEP-UP'?getCss('--yellow'):getCss('--green');
+  const lvlPill = document.getElementById('riskLevelPill');
+  lvlPill.textContent = result.level + ' RISK';
+  lvlPill.className = 'pill ' + decisionPillClass(result.decision);
+  document.getElementById('riskReasons').innerHTML = result.reasons.map(r=>'<li>'+r+'</li>').join('');
+  const actionPill = document.getElementById('riskActionPill');
+  actionPill.textContent = decisionLabel(result.decision);
+  actionPill.className = 'pill ' + decisionPillClass(result.decision) + '';
+  actionPill.style.padding='8px 16px'; actionPill.style.fontSize='13px';
+
+  const category = signals.honeypot ? 'honeypot' : (signals.automation||signals.headless) ? 'bot' : signals.highFrequency ? 'rate' : 'recon';
+  processSecurityEvent({
+    source:'risk-analysis', category, threat:'Manual Risk Analysis',
+    score: result.score, decision: result.decision, signalsUsed: result.reasons,
+    counters: result.decision==='BLOCK' ? [category==='honeypot'?'honeypot':category==='rate'?'rate':category==='bot'?'bot':'recon'] : [],
+    notify:false
+  });
+  pushAudit('Operator', 'Risk Analysis Run', 'Score '+result.score+'% — '+result.decision);
+});
+
+/* ============================================================
+   CITIZEN PORTAL (section 7)
+============================================================ */
+let lastFormFocusTime = null;
+document.getElementById('cfName').addEventListener('focus', ()=>{ if(!lastFormFocusTime) lastFormFocusTime = Date.now(); });
+
+document.getElementById('cfSubmit').addEventListener('click', ()=>{
+  const name = document.getElementById('cfName').value.trim();
+  const mobile = document.getElementById('cfMobile').value.trim();
+  const elapsed = lastFormFocusTime ? (Date.now()-lastFormFocusTime)/1000 : 8;
+
+  const signals = {
+    automation: !name || !mobile,
+    fastSubmission: elapsed < 1.2,
+    abnormalBehavior: elapsed < 2.5 && elapsed >= 1.2,
+    normalBehavior: elapsed >= 2.5,
+    honeypot:false, headless:false, highFrequency:false
+  };
+  const result = calculateRisk(signals, STATE.settings);
+
+  const msg = document.getElementById('cfMsg');
+  const title = document.getElementById('cfMsgTitle');
+  const body = document.getElementById('cfMsgBody');
+  msg.classList.add('show');
+  if(result.decision==='ALLOW'){
+    msg.style.borderColor = getCss('--green-dim'); msg.style.borderLeftColor=getCss('--green'); msg.style.borderLeftWidth='3px';
+    title.textContent = '🟢 Request Verified'; body.textContent = 'Your request has passed security checks.';
+  } else if(result.decision==='STEP-UP'){
+    msg.style.borderColor = getCss('--yellow-dim'); msg.style.borderLeftColor=getCss('--yellow'); msg.style.borderLeftWidth='3px';
+    title.textContent = '🟡 Additional Verification'; body.textContent = 'Please complete additional verification.';
+  } else {
+    msg.style.borderColor = getCss('--red-dim'); msg.style.borderLeftColor=getCss('--red'); msg.style.borderLeftWidth='3px';
+    title.textContent = '🔴 Request Blocked'; body.textContent = 'Suspicious automated activity detected.';
+  }
+
+  processSecurityEvent({
+    source:'portal', category: result.decision==='BLOCK'?'bot':'normal', threat:'Citizen Portal Submission',
+    score: result.score, decision: result.decision, signalsUsed: result.reasons,
+    counters: result.decision==='BLOCK' ? ['bot'] : [], notify:false
+  });
+  pushAudit('Citizen Portal', 'Form Submitted', 'Risk '+result.score+'% — '+result.decision);
+  lastFormFocusTime = Date.now();
+});
+
+/* ============================================================
+   SYSTEM HEALTH (section 15)
+============================================================ */
+let health = { cpu:34, mem:48, req:210, lat:42 };
+function tickHealth(){
+  health.cpu = clampN(health.cpu + rand(-4,4), 12, 78);
+  health.mem = clampN(health.mem + rand(-3,3), 25, 82);
+  health.req = clampN(health.req + rand(-15,20), 80, 480);
+  health.lat = clampN(health.lat + rand(-5,5), 18, 95);
+  document.getElementById('hCpuVal').textContent = health.cpu+'%';
+  document.getElementById('hCpuBar').style.width = health.cpu+'%';
+  document.getElementById('hMemVal').textContent = health.mem+'%';
+  document.getElementById('hMemBar').style.width = health.mem+'%';
+  document.getElementById('hReqVal').textContent = health.req;
+  document.getElementById('hReqBar').style.width = Math.min(100,(health.req/500)*100)+'%';
+  document.getElementById('hLatVal').textContent = health.lat+'ms';
+  document.getElementById('hLatBar').style.width = Math.min(100,(health.lat/120)*100)+'%';
+}
+function clampN(v,a,b){ return Math.max(a, Math.min(b, Math.round(v))); }
+setInterval(tickHealth, 2500);
+
+/* ============================================================
+   SETTINGS (section 13)
+============================================================ */
+function bindSetting(id, key){
+  const el = document.getElementById(id);
+  el.checked = STATE.settings[key];
+  el.addEventListener('change', ()=>{
+    STATE.settings[key] = el.checked;
+    saveSettings();
+    updateProtectionPill();
+    pushAudit('Operator', 'Setting Changed', key+' set to '+(el.checked?'ON':'OFF'));
+    const note = document.getElementById('settingsSavedNote');
+    note.textContent = 'Saved to this browser at ' + nowTimeStr() + '.';
+  });
+}
+bindSetting('setProtection','protection');
+bindSetting('setBot','bot');
+bindSetting('setHoneypot','honeypot');
+bindSetting('setBehavioral','behavioral');
+bindSetting('setRate','rate');
+
+function updateProtectionPill(){
+  const pill = document.getElementById('protectPill');
+  const text = document.getElementById('protectPillText');
+  if(STATE.settings.protection){
+    pill.classList.remove('off'); text.textContent='PROTECTION ACTIVE';
+  } else {
+    pill.classList.add('off'); text.textContent='PROTECTION INACTIVE';
+  }
+}
+updateProtectionPill();
+
+/* ============================================================
+   INIT
+============================================================ */
+function seedInitialData(){
+  const seedThreats = [
+    {threat:'Rapid Bot', category:'bot', counters:['bot']},
+    {threat:'Slot Hoarding', category:'slothoarding', counters:['bot','rate']},
+    {threat:'Brute Force', category:'bruteforce', counters:['rate']},
+    {threat:'Honeypot Attack', category:'honeypot', counters:['honeypot']}
+  ];
+  seedThreats.forEach((s,i)=>{
+    const score = rand(82,98);
+    STATE.blocked.push({ id: nextReqId(), threat:s.threat, risk:score, reason:'High composite risk score', time: nowTimeStr(), category:s.category });
+    s.counters.forEach(c=> STATE.counters[c]++ );
+  });
+  for(let i=0;i<6;i++){
+    const r = Math.random();
+    let label, risk, decision;
+    if(r<0.6){ label=pick(EVENT_LABELS_NORMAL); risk=rand(10,35); decision='ALLOW'; }
+    else if(r<0.85){ label=pick(EVENT_LABELS_SUSPICIOUS); risk=rand(50,79); decision='STEP-UP'; }
+    else { label=pick(EVENT_LABELS_MALICIOUS); risk=rand(80,100); decision='BLOCK'; }
+    STATE.feed.push({ time: nowTimeStr(), id: nextReqId(), label, risk, decision });
+  }
+  pushAudit('System', 'Session Started', 'AegisGuard prototype initialized');
+  renderStats(); renderFeed(); renderBlocked(); renderCounters(); renderAudit();
+}
+
+seedInitialData();
+window.addEventListener('resize', drawAllGraphs);
+setTimeout(()=>{ drawAllGraphs(); drawThreatBar(); tickHealth(); drawTrafficStats(); }, 60);
+
+})();
+</script>
+</body>
+</html>
