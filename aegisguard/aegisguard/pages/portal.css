@@ -1,0 +1,7 @@
+.portal-layout { grid-template-columns: 420px 1fr; }
+@media (max-width: 1000px) { .portal-layout { grid-template-columns: 1fr; } }
+.portal-note { font-size: 12px; color: var(--text-low); margin-top: 10px; line-height: 1.5; }
+.submit-result { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line); font-size: 12.5px; }
+.submit-result--block { border-color: var(--red); background: rgba(255,76,106,0.06); }
+.submit-result--watch { border-color: var(--amber); background: rgba(255,184,76,0.06); }
+.submit-result--allow { border-color: var(--green); background: rgba(60,230,160,0.06); }

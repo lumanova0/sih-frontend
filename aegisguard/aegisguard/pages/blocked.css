@@ -1,0 +1,10 @@
+.filter-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-bar input[type=text] {
+  background: var(--bg-inset); border: 1px solid var(--line-bright); color: var(--text-hi);
+  padding: 9px 11px; border-radius: var(--radius); font-family: var(--font-mono); font-size: 12.5px; min-width: 220px;
+}
+.filter-bar select {
+  background: var(--bg-inset); border: 1px solid var(--line-bright); color: var(--text-hi);
+  padding: 9px 11px; border-radius: var(--radius); font-family: var(--font-mono); font-size: 12.5px;
+}
+.count-pill { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--text-low); align-self: center; }

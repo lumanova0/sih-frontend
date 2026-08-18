@@ -1,0 +1,29 @@
+.scenario-card {
+  background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.scenario-card__title { font-family: var(--font-display); font-size: 13.5px; font-weight: 600; }
+.scenario-card__desc { font-size: 12px; color: var(--text-mid); line-height: 1.5; flex: 1; }
+.scenario-card__severity { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-low); }
+
+.pipeline {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 18px 0 6px;
+}
+.pstage {
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 8px;
+  text-align: center; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-low);
+  background: var(--bg-inset); transition: all .2s;
+}
+.pstage.is-active { border-color: var(--cyan); color: var(--cyan); box-shadow: var(--glow-cyan); background: var(--bg-panel-raised); }
+.pstage.is-done { border-color: var(--line-bright); color: var(--text-mid); }
+
+.result-banner {
+  margin-top: 14px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 12.5px;
+}
+.result-banner--block { border-color: var(--red); background: rgba(255,76,106,0.06); }
+.result-banner--watch { border-color: var(--amber); background: rgba(255,184,76,0.06); }
+.result-banner--allow { border-color: var(--green); background: rgba(60,230,160,0.06); }
+
+.factor-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.factor-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-mid); border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
